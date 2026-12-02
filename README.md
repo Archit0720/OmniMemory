@@ -71,18 +71,45 @@ AI Chat Response
 
 ### Backend
 
-- FastAPI
-- Python
-- JWT Authentication
-- SQLite
-- ChromaDB
+Python 3.11-3.13. Works with no `.env` file: it uses a local SQLite database and an
+embedded on-disk vector store (`backend/qdrant_data`).
 
-### AI
+```bash
+cd backend
+python -m venv venv
+source venv/bin/activate        # Windows: venv\Scripts\activate
+pip install -r requirements.txt
+cp .env.example .env            # optional, see below
+uvicorn app.main:app --reload --port 8000
+```
 
-- Groq Llama 3.3
-- HuggingFace Embeddings
-- LangChain
-- Recursive Text Splitter
+API: http://127.0.0.1:8000 (docs at `/docs`).
+
+Configuration (all optional, in `backend/.env`, see `backend/.env.example`):
+
+- `GROQ_API_KEY` - needed for summaries, document analysis and chat. Without it
+  those endpoints return `503` with a clear message; register/login/list still work.
+- `DATABASE_URL` - set to your Supabase Postgres connection string to use Supabase
+  instead of SQLite.
+- `QDRANT_URL` / `QDRANT_API_KEY` - set to use Qdrant Cloud instead of the local store.
+- `SECRET_KEY` - JWT signing key; change it outside local development.
+- `CORS_ORIGINS` - extra allowed frontend origins (comma separated).
+
+The first run downloads the embedding model from Hugging Face. If you are behind a
+proxy that breaks TLS, set `HF_HUB_OFFLINE=1` once the model is cached.
+
+### Frontend
+
+```bash
+cd frontend
+npm install
+npm run dev          # http://localhost:3000
+npm run build
+npm run lint         # type-check
+```
+
+The frontend calls `http://127.0.0.1:8000/api` by default; override with
+`NEXT_PUBLIC_API_URL` (see `frontend/.env.example`).
 
 ---
 

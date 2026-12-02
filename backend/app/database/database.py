@@ -6,6 +6,10 @@ from app.core.config import settings
 
 database_url = settings.DATABASE_URL
 
+# Supabase hands out "postgres://" URLs; SQLAlchemy wants "postgresql://".
+if database_url.startswith("postgres://"):
+    database_url = "postgresql://" + database_url[len("postgres://"):]
+
 engine_kwargs = {
     "pool_pre_ping": True,
 }

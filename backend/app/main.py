@@ -1,9 +1,11 @@
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
+from fastapi.responses import JSONResponse
 from fastapi.middleware.cors import CORSMiddleware
 
 print("STEP 1: Starting imports", flush=True)
 
 from app.core.config import settings
+from app.ai.groq_client import MissingGroqKeyError
 print("STEP 2: Settings imported", flush=True)
 
 from app.database.database import Base, engine
@@ -30,11 +32,21 @@ app = FastAPI(
     version="1.0.0",
 )
 
+@app.exception_handler(MissingGroqKeyError)
+def missing_groq_key(request: Request, exc: MissingGroqKeyError):
+    return JSONResponse(status_code=503, content={"detail": str(exc)})
+
+
 app.add_middleware(
     CORSMiddleware,
     allow_origins=[
         "http://localhost:3000",
-        "https://YOUR-NETLIFY-SITE.netlify.app",
+        "http://127.0.0.1:3000",
+        *[
+            origin.strip()
+            for origin in settings.CORS_ORIGINS.split(",")
+            if origin.strip()
+        ],
     ],
     allow_credentials=True,
     allow_methods=["*"],

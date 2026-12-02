@@ -11,10 +11,14 @@ from qdrant_client.models import (
 from app.core.config import settings
 
 
-client = QdrantClient(
-    url=settings.QDRANT_URL,
-    api_key=settings.QDRANT_API_KEY,
-)
+if settings.QDRANT_URL:
+    client = QdrantClient(
+        url=settings.QDRANT_URL,
+        api_key=settings.QDRANT_API_KEY or None,
+    )
+else:
+    # No Qdrant Cloud configured: use an embedded on-disk store.
+    client = QdrantClient(path=settings.QDRANT_LOCAL_PATH)
 
 COLLECTION_NAME = settings.QDRANT_COLLECTION
 

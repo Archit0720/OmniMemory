@@ -34,3 +34,5 @@ frontend/.env.*.local
 .idea/
 .DS_Store
 Thumbs.db
+qdrant_data/
+backend/qdrant_data/
