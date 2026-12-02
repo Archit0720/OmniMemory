@@ -4,6 +4,7 @@ from qdrant_client.models import (
     FieldCondition,
     Filter,
     MatchValue,
+    PayloadSchemaType,
     PointStruct,
     VectorParams,
 )
@@ -23,6 +24,29 @@ else:
 COLLECTION_NAME = settings.QDRANT_COLLECTION
 
 
+# Qdrant Cloud refuses filtered searches on fields that have no payload index.
+INDEXED_FIELDS = ("user_id", "memory_id", "memory_type", "upload_date")
+
+_indexes_ready = False
+
+
+def ensure_indexes():
+    """Create keyword indexes for the filter fields (safe to repeat)."""
+    global _indexes_ready
+
+    if _indexes_ready:
+        return
+
+    for field in INDEXED_FIELDS:
+        client.create_payload_index(
+            collection_name=COLLECTION_NAME,
+            field_name=field,
+            field_schema=PayloadSchemaType.KEYWORD,
+        )
+
+    _indexes_ready = True
+
+
 def ensure_collection(vector_size: int):
     existing_collections = client.get_collections().collections
 
@@ -31,16 +55,16 @@ def ensure_collection(vector_size: int):
         for collection in existing_collections
     )
 
-    if collection_exists:
-        return
+    if not collection_exists:
+        client.create_collection(
+            collection_name=COLLECTION_NAME,
+            vectors_config=VectorParams(
+                size=vector_size,
+                distance=Distance.COSINE,
+            ),
+        )
 
-    client.create_collection(
-        collection_name=COLLECTION_NAME,
-        vectors_config=VectorParams(
-            size=vector_size,
-            distance=Distance.COSINE,
-        ),
-    )
+    ensure_indexes()
 
 
 def add_memory(
@@ -111,6 +135,8 @@ def delete_memory(memory_id):
     if not collection_exists:
         return
 
+    ensure_indexes()
+
     client.delete(
         collection_name=COLLECTION_NAME,
         points_selector=Filter(
@@ -142,6 +168,8 @@ def query_memories(
 
     if not collection_exists:
         return []
+
+    ensure_indexes()
 
     conditions = [
         FieldCondition(

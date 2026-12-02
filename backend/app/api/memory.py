@@ -9,6 +9,7 @@ print("MEMORY STEP 2: Database dependency imported", flush=True)
 
 from app.schemas.memory import (
     MemoryCreate,
+    MemoryDetailResponse,
     MemoryResponse,
     MemoryUpdate,
 )
@@ -199,7 +200,7 @@ def get_memory_graph(
 
 @router.get(
     "/{memory_id}",
-    response_model=MemoryResponse,
+    response_model=MemoryDetailResponse,
 )
 def get_memory(
     memory_id: int,
@@ -215,7 +216,7 @@ def get_memory(
 
 @router.put(
     "/{memory_id}",
-    response_model=MemoryResponse,
+    response_model=MemoryDetailResponse,
 )
 def update_memory(
     memory_id: int,

@@ -1,4 +1,4 @@
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 
 class MemoryCreate(BaseModel):
@@ -39,6 +39,12 @@ class MemoryResponse(BaseModel):
 
     class Config:
         from_attributes = True
+
+
+class MemoryDetailResponse(MemoryResponse):
+    """A single memory including its full original text (not sent in lists)."""
+
+    text: str | None = Field(default=None, validation_alias="raw_text")
 
 
 class MemoryUpdate(BaseModel):
