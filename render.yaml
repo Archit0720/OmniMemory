@@ -1,0 +1,31 @@
+# Render Blueprint: the FastAPI backend (free plan). The frontend is on GitHub Pages.
+services:
+  - type: web
+    name: omnimemory-api
+    runtime: python
+    plan: free
+    rootDir: backend
+    buildCommand: >-
+      pip install -r requirements.txt &&
+      python -c "from app.ai.embedding import EmbeddingGenerator as E; E.generate(['warm up'])"
+    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.11.9
+      # Keep the embedding model inside the build output so it is not re-downloaded on every wake-up.
+      - key: FASTEMBED_CACHE_PATH
+        value: /opt/render/project/src/backend/.fastembed
+      - key: SECRET_KEY
+        generateValue: true
+      - key: CORS_ORIGINS
+        value: https://archit0720.github.io
+      # Set these in the Render dashboard (sync: false keeps them out of git):
+      - key: DATABASE_URL
+        sync: false
+      - key: QDRANT_URL
+        sync: false
+      - key: QDRANT_API_KEY
+        sync: false
+      - key: GROQ_API_KEY
+        sync: false

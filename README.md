@@ -111,6 +111,16 @@ npm run lint         # type-check
 The frontend calls `http://127.0.0.1:8000/api` by default; override with
 `NEXT_PUBLIC_API_URL` (see `frontend/.env.example`).
 
+## Deployment
+
+- **Frontend:** GitHub Pages (`.github/workflows/pages.yml`), at `https://<user>.github.io/OmniMemory/`.
+  Set the repo variable `NEXT_PUBLIC_API_URL` (for example `https://omnimemory-api.onrender.com/api`),
+  and under Settings > Pages choose Source: GitHub Actions.
+- **Backend:** Render (`render.yaml`). Free instances have a temporary disk, so set `DATABASE_URL`
+  (Supabase), `QDRANT_URL`/`QDRANT_API_KEY` (Qdrant Cloud) and `GROQ_API_KEY` in the Render dashboard.
+  Embeddings use fastembed (ONNX), not PyTorch, so the backend fits in 512 MB.
+- For a local run, nothing here is needed.
+
 ---
 
 ## 📂 Folder Structure
