@@ -1,6 +1,7 @@
 from app.rag.retriever import Retriever
 from app.rag.prompt_builder import PromptBuilder
 from app.services.document_intelligence_service import client
+from app.core.config import settings
 
 from app.database.database import SessionLocal
 from app.repositories.memory_repository import MemoryRepository
@@ -156,7 +157,7 @@ class RAGService:
 
         response = client.chat.completions.create(
 
-            model="llama-3.3-70b-versatile",
+            model=settings.GROQ_MODEL,
 
             temperature=0.2,
 

@@ -1,6 +1,7 @@
 import json
 
 from app.ai.groq_client import client
+from app.core.config import settings
 
 
 class QueryPlanner:
@@ -67,7 +68,7 @@ Question:
 
         response = client.chat.completions.create(
 
-            model="llama-3.3-70b-versatile",
+            model=settings.GROQ_MODEL,
 
             temperature=0,
 

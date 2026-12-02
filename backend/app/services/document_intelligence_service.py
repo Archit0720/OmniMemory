@@ -1,5 +1,6 @@
 import json
 from app.ai.groq_client import client
+from app.core.config import settings
 
 
 class DocumentIntelligenceService:
@@ -92,7 +93,7 @@ Document:
 """
 
         response = client.chat.completions.create(
-            model="llama-3.3-70b-versatile",
+            model=settings.GROQ_MODEL,
             temperature=0.2,
             response_format={"type": "json_object"},
             messages=[

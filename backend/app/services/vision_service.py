@@ -1,6 +1,7 @@
 import base64
 
 from app.ai.groq_client import client
+from app.core.config import settings
 
 
 class VisionService:
@@ -13,7 +14,7 @@ class VisionService:
         ).decode("utf-8")
 
         response = client.chat.completions.create(
-            model="meta-llama/llama-4-scout-17b-16e-instruct",
+            model=settings.GROQ_VISION_MODEL,
             temperature=0.2,
             messages=[
                 {

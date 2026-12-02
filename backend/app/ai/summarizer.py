@@ -1,4 +1,5 @@
 from app.ai.groq_client import client
+from app.core.config import settings
 
 
 class Summarizer:
@@ -7,7 +8,7 @@ class Summarizer:
     def summarize(text: str):
 
         completion = client.chat.completions.create(
-            model="llama-3.3-70b-versatile",
+            model=settings.GROQ_MODEL,
             messages=[
                 {
                     "role": "system",
@@ -20,7 +21,7 @@ class Summarizer:
                 }
             ],
             temperature=0.2,
-            max_tokens=250
+            max_tokens=1500
         )
 
         return completion.choices[0].message.content
