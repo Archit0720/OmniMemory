@@ -187,6 +187,21 @@ def delete_memory(
     )
 
 
+@router.post("/graph/rebuild")
+def rebuild_memory_graph(
+    current_user=Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    from app.services.relation_service import RelationService
+
+    count = RelationService.rebuild_all(
+        db=db,
+        user_id=current_user["id"],
+    )
+
+    return {"memories": count}
+
+
 @router.get("/graph")
 def get_memory_graph(
     current_user=Depends(get_current_user),

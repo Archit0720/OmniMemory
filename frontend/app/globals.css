@@ -49,8 +49,45 @@
   --radius-4xl: calc(var(--radius) * 2.6);
 }
 
-/* Premium dark AI theme — dark by default */
+/* Light theme (default tokens). The dark palette is under .dark below. */
 :root {
+  color-scheme: light;
+  --background: oklch(0.985 0.003 264);
+  --foreground: oklch(0.18 0.01 264);
+  --card: oklch(1 0 0);
+  --card-foreground: oklch(0.18 0.01 264);
+  --popover: oklch(1 0 0);
+  --popover-foreground: oklch(0.18 0.01 264);
+  --primary: oklch(0.55 0.19 256);
+  --primary-foreground: oklch(0.99 0.004 264);
+  --secondary: oklch(0.955 0.006 264);
+  --secondary-foreground: oklch(0.22 0.01 264);
+  --muted: oklch(0.955 0.006 264);
+  --muted-foreground: oklch(0.48 0.014 264);
+  --accent: oklch(0.94 0.02 256);
+  --accent-foreground: oklch(0.22 0.01 264);
+  --destructive: oklch(0.56 0.22 25);
+  --border: oklch(0 0 0 / 10%);
+  --input: oklch(0 0 0 / 14%);
+  --ring: oklch(0.55 0.19 256);
+  --chart-1: oklch(0.55 0.19 256);
+  --chart-2: oklch(0.6 0.15 210);
+  --chart-3: oklch(0.62 0.14 175);
+  --chart-4: oklch(0.6 0.17 300);
+  --chart-5: oklch(0.58 0.18 330);
+  --radius: 0.9rem;
+  --sidebar: oklch(0.97 0.004 264);
+  --sidebar-foreground: oklch(0.18 0.01 264);
+  --sidebar-primary: oklch(0.55 0.19 256);
+  --sidebar-primary-foreground: oklch(0.99 0.004 264);
+  --sidebar-accent: oklch(0.935 0.01 264);
+  --sidebar-accent-foreground: oklch(0.18 0.01 264);
+  --sidebar-border: oklch(0 0 0 / 10%);
+  --sidebar-ring: oklch(0.55 0.19 256);
+}
+
+/* Premium dark AI theme */
+.dark {
   color-scheme: dark;
   --background: oklch(0.16 0.006 264);
   --foreground: oklch(0.97 0.004 264);

@@ -16,31 +16,7 @@ import {
 import { Checkbox } from '@/components/ui/checkbox'
 import { Input } from '@/components/ui/input'
 import { Field, FieldGroup, FieldLabel } from '@/components/ui/field'
-import { Separator } from '@/components/ui/separator'
 import { login, register } from "@/lib/api";
-
-function GoogleIcon() {
-  return (
-    <svg viewBox="0 0 24 24" className="size-4" aria-hidden>
-      <path
-        fill="#EA4335"
-        d="M12 10.2v3.9h5.5c-.24 1.4-.96 2.6-2.05 3.4l3.3 2.6c1.93-1.8 3.05-4.4 3.05-7.5 0-.7-.06-1.4-.18-2z"
-      />
-      <path
-        fill="#34A853"
-        d="M12 22c2.7 0 4.97-.9 6.63-2.4l-3.3-2.6c-.9.6-2.06 1-3.33 1-2.56 0-4.73-1.73-5.5-4.06l-3.4 2.6C4.98 19.98 8.24 22 12 22z"
-      />
-      <path
-        fill="#4A90D9"
-        d="M6.5 13.94A6.02 6.02 0 0 1 6.5 10L3.1 7.4A10 10 0 0 0 2 12c0 1.6.38 3.13 1.06 4.5z"
-      />
-      <path
-        fill="#FBBC05"
-        d="M12 5.94c1.47 0 2.78.5 3.82 1.5l2.85-2.85C16.96 2.98 14.7 2 12 2 8.24 2 4.98 4.02 3.1 7.4l3.4 2.6C7.27 7.67 9.44 5.94 12 5.94z"
-      />
-    </svg>
-  )
-}
 
 export function AuthScreen({
   onAuthenticated,
@@ -255,18 +231,6 @@ export function AuthScreen({
                     {mode === 'login' ? 'Create Account' : 'Back to Login'}
                   </Button>
 
-                  <div className="flex items-center gap-3 py-1">
-                    <Separator className="flex-1" />
-                    <span className="text-xs text-muted-foreground">
-                      OR
-                    </span>
-                    <Separator className="flex-1" />
-                  </div>
-
-                  <Button type="button" variant="outline" className="w-full">
-                    <GoogleIcon />
-                    Continue with Google
-                  </Button>
                 </FieldGroup>
               </form>
             </CardContent>

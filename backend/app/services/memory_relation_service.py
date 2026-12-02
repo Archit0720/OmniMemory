@@ -25,10 +25,16 @@ class MemoryRelationService:
 
         for relation in relations:
 
+            other_id = (
+                relation.related_memory_id
+                if relation.memory_id == memory_id
+                else relation.memory_id
+            )
+
             memory = MemoryRepository.get_by_id(
                 db=db,
                 user_id=user_id,
-                memory_id=relation.related_memory_id
+                memory_id=other_id
             )
 
             if not memory:
@@ -46,7 +52,7 @@ class MemoryRelationService:
 
                 "confidence": relation.confidence,
 
-                "shared_entities": relation.shared_entities.split(",")
+                "shared_entities": (relation.shared_entities or "").split(",") if relation.shared_entities else []
 
             })
 

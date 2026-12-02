@@ -28,9 +28,14 @@ import {
   Network,
   RefreshCw,
   Search,
+  Share2,
+  User,
+  Building2,
+  MapPin,
+  Package,
 } from 'lucide-react'
 
-import { getMemoryGraph } from '@/lib/api'
+import { getMemoryGraph, rebuildMemoryGraph } from '@/lib/api'
 
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -44,6 +49,9 @@ import {
 } from '@/components/ui/card'
 
 interface MemoryNodeData {
+  kind?: string
+  category?: string
+  count?: number
   label: string
   memory_id: number
   summary?: string
@@ -60,6 +68,9 @@ interface MemoryNodeData {
 }
 
 interface FlowNodeData extends Record<string, unknown> {
+  kind?: string
+  category?: string
+  count?: number
   label: ReactNode
   originalLabel: string
   memory_id: number
@@ -93,10 +104,116 @@ interface GraphResponse {
     label?: string
     animated?: boolean
     data?: {
+      kind?: string
       confidence?: number
       shared_entities?: string
     }
   }>
+}
+
+interface EntityInfo {
+  label: string
+  category: string
+  memories: string[]
+}
+
+const RELATION_STYLES: Record<
+  string,
+  { label: string; color: string }
+> = {
+  PERSON: { label: 'same person', color: '#8b5cf6' },
+  ORGANIZATION: { label: 'same organization', color: '#0ea5e9' },
+  PRODUCT: { label: 'same product', color: '#3b82f6' },
+  LOCATION: { label: 'same place', color: '#10b981' },
+  TOPIC: { label: 'shared topic', color: '#f59e0b' },
+  KEYWORD: { label: 'shared keyword', color: '#94a3b8' },
+  SIMILAR: { label: 'similar content', color: '#ec4899' },
+  RELATED: { label: 'related', color: '#94a3b8' },
+}
+
+const ENTITY_STYLES: Record<
+  string,
+  { color: string; icon: typeof User }
+> = {
+  person: { color: '#8b5cf6', icon: User },
+  organization: { color: '#0ea5e9', icon: Building2 },
+  location: { color: '#10b981', icon: MapPin },
+  product: { color: '#3b82f6', icon: Package },
+}
+
+// Small force-directed layout (repel all, pull linked nodes together).
+function forceLayout(
+  ids: string[],
+  links: Array<[string, string, number]>
+) {
+  const count = ids.length
+  const index = new Map(ids.map((id, i) => [id, i]))
+  const radius = 160 + count * 24
+
+  const points = ids.map((_, i) => {
+    const angle = (2 * Math.PI * i) / Math.max(count, 1)
+    return {
+      x: Math.cos(angle) * radius,
+      y: Math.sin(angle) * radius,
+      vx: 0,
+      vy: 0,
+    }
+  })
+
+  const steps = 320
+
+  for (let step = 0; step < steps; step++) {
+    const alpha = 1 - step / steps
+
+    for (let i = 0; i < count; i++) {
+      for (let j = i + 1; j < count; j++) {
+        const dx = points[i].x - points[j].x
+        const dy = points[i].y - points[j].y
+        const dist2 = dx * dx + dy * dy + 0.01
+        const dist = Math.sqrt(dist2)
+        const force = Math.min(260000 / dist2, 40)
+
+        points[i].vx += (dx / dist) * force
+        points[i].vy += (dy / dist) * force
+        points[j].vx -= (dx / dist) * force
+        points[j].vy -= (dy / dist) * force
+      }
+    }
+
+    for (const [source, target, weight] of links) {
+      const a = index.get(source)
+      const b = index.get(target)
+
+      if (a === undefined || b === undefined) continue
+
+      const dx = points[b].x - points[a].x
+      const dy = points[b].y - points[a].y
+      const dist = Math.sqrt(dx * dx + dy * dy) + 0.01
+      const wanted = 300 - 110 * Math.min(weight, 1)
+      const force = (dist - wanted) * 0.012 * (0.5 + weight)
+
+      points[a].vx += (dx / dist) * force
+      points[a].vy += (dy / dist) * force
+      points[b].vx -= (dx / dist) * force
+      points[b].vy -= (dy / dist) * force
+    }
+
+    for (const point of points) {
+      point.vx -= point.x * 0.004
+      point.vy -= point.y * 0.004
+      point.x += point.vx * alpha * 0.6
+      point.y += point.vy * alpha * 0.6
+      point.vx *= 0.82
+      point.vy *= 0.82
+    }
+  }
+
+  return new Map(
+    ids.map((id, i) => [
+      id,
+      { x: points[i].x, y: points[i].y },
+    ])
+  )
 }
 
 interface EdgeInspectorData {
@@ -108,50 +225,22 @@ interface EdgeInspectorData {
 function getNodeStyle(memoryType?: string) {
   const normalized = String(memoryType || '').toLowerCase()
 
-  if (normalized.includes('receipt')) {
-    return {
-      border: '1px solid rgba(59,130,246,0.45)',
-      background:
-        'linear-gradient(145deg, rgba(30,41,59,0.97), rgba(15,23,42,0.97))',
-      boxShadow: '0 16px 40px rgba(37,99,235,0.16)',
-    }
-  }
+  let color = '#94a3b8'
 
-  if (normalized.includes('warranty')) {
-    return {
-      border: '1px solid rgba(168,85,247,0.45)',
-      background:
-        'linear-gradient(145deg, rgba(46,16,101,0.92), rgba(24,24,27,0.97))',
-      boxShadow: '0 16px 40px rgba(126,34,206,0.16)',
-    }
-  }
-
-  if (
+  if (normalized.includes('receipt')) color = '#3b82f6'
+  else if (normalized.includes('warranty')) color = '#a855f7'
+  else if (
     normalized.includes('lecture') ||
     normalized.includes('notes')
-  ) {
-    return {
-      border: '1px solid rgba(16,185,129,0.45)',
-      background:
-        'linear-gradient(145deg, rgba(6,78,59,0.86), rgba(17,24,39,0.97))',
-      boxShadow: '0 16px 40px rgba(5,150,105,0.14)',
-    }
-  }
-
-  if (normalized.includes('personal')) {
-    return {
-      border: '1px solid rgba(245,158,11,0.4)',
-      background:
-        'linear-gradient(145deg, rgba(69,26,3,0.82), rgba(24,24,27,0.97))',
-      boxShadow: '0 16px 40px rgba(217,119,6,0.14)',
-    }
-  }
+  )
+    color = '#10b981'
+  else if (normalized.includes('personal')) color = '#f59e0b'
 
   return {
-    border: '1px solid rgba(148,163,184,0.35)',
-    background:
-      'linear-gradient(145deg, rgba(30,41,59,0.95), rgba(24,24,27,0.97))',
-    boxShadow: '0 16px 40px rgba(15,23,42,0.22)',
+    border: `1px solid ${color}80`,
+    borderLeft: `4px solid ${color}`,
+    background: 'var(--card)',
+    boxShadow: `0 10px 30px ${color}22`,
   }
 }
 
@@ -171,6 +260,11 @@ export default function KnowledgeGraphPage() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [search, setSearch] = useState('')
+  const [showEntities, setShowEntities] = useState(true)
+  const [rebuilding, setRebuilding] = useState(false)
+
+  const [entityInfo, setEntityInfo] =
+    useState<EntityInfo | null>(null)
 
   const [selectedNode, setSelectedNode] =
     useState<MemoryNodeData | null>(null)
@@ -194,19 +288,71 @@ export default function KnowledgeGraphPage() {
       setError('')
       setSelectedNode(null)
       setEdgeInfo(null)
+      setEntityInfo(null)
 
       const response: GraphResponse =
         await getMemoryGraph(token)
 
+      const layout = forceLayout(
+        response.nodes.map((node) => node.id),
+        response.edges.map((edge) => [
+          edge.source,
+          edge.target,
+          Number(edge.data?.confidence ?? 0.5),
+        ])
+      )
+
       const mappedNodes: Node<FlowNodeData>[] =
         response.nodes.map((node) => {
+          const position =
+            layout.get(node.id) || node.position
+
+          if (node.data.kind === 'entity') {
+            const entityStyle =
+              ENTITY_STYLES[node.data.category || ''] ||
+              ENTITY_STYLES.person
+            const EntityIcon = entityStyle.icon
+
+            return {
+              id: node.id,
+              position,
+              data: {
+                ...node.data,
+                memory_id: -1,
+                originalLabel: node.data.label,
+                label: (
+                  <div className="flex items-center gap-2">
+                    <EntityIcon
+                      className="size-3.5"
+                      style={{ color: entityStyle.color }}
+                    />
+                    <span className="text-xs font-medium text-foreground">
+                      {node.data.label}
+                    </span>
+                    <span className="text-[10px] text-muted-foreground">
+                      x{node.data.count}
+                    </span>
+                  </div>
+                ),
+              },
+              style: {
+                width: 'auto',
+                borderRadius: 999,
+                padding: '6px 14px',
+                background: 'var(--card)',
+                border: `1px solid ${entityStyle.color}`,
+                boxShadow: `0 6px 18px ${entityStyle.color}33`,
+              },
+            }
+          }
+
           const Icon = getSourceIcon(
             node.data.source_type
           )
 
           return {
             id: node.id,
-            position: node.position,
+            position,
 
             data: {
               ...node.data,
@@ -217,17 +363,17 @@ export default function KnowledgeGraphPage() {
               label: (
                 <div className="w-[220px]">
                   <div className="flex items-start gap-3">
-                    <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-white/5">
+                    <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-foreground/5">
                       <Icon className="size-4 text-primary" />
                     </span>
 
                     <div className="min-w-0 flex-1">
-                      <p className="truncate text-sm font-semibold text-white">
+                      <p className="truncate text-sm font-semibold text-foreground">
                         {node.data.label ||
                           'Untitled memory'}
                       </p>
 
-                      <p className="mt-1 line-clamp-2 text-xs leading-5 text-slate-400">
+                      <p className="mt-1 line-clamp-2 text-xs leading-5 text-muted-foreground">
                         {node.data.summary ||
                           'No summary available'}
                       </p>
@@ -235,7 +381,7 @@ export default function KnowledgeGraphPage() {
                   </div>
 
                   <div className="mt-3 flex flex-wrap gap-2">
-                    <span className="rounded-full bg-white/5 px-2.5 py-1 text-[10px] text-slate-300">
+                    <span className="rounded-full bg-foreground/5 px-2.5 py-1 text-[10px] text-muted-foreground">
                       {node.data.memory_type ||
                         'Memory'}
                     </span>
@@ -258,7 +404,7 @@ export default function KnowledgeGraphPage() {
               width: 250,
               borderRadius: 18,
               padding: 16,
-              color: 'white',
+              color: 'var(--foreground)',
               ...getNodeStyle(
                 node.data.memory_type
               ),
@@ -267,29 +413,54 @@ export default function KnowledgeGraphPage() {
         })
 
       const mappedEdges: Edge[] =
-        response.edges.map((edge) => ({
-          id: edge.id,
-          source: edge.source,
-          target: edge.target,
-          label: edge.label || 'RELATED',
-          animated: edge.animated ?? true,
-          type: 'smoothstep',
+        response.edges.map((edge) => {
+          const isEntity = edge.data?.kind === 'entity'
 
-          markerEnd: {
-            type: MarkerType.ArrowClosed,
-          },
+          const relation =
+            RELATION_STYLES[edge.label || 'RELATED'] ||
+            RELATION_STYLES.RELATED
 
-          style: {
-            strokeWidth: 2,
-          },
+          const confidence = Number(
+            edge.data?.confidence ?? 0.5
+          )
 
-          labelStyle: {
-            fontSize: 11,
-            fontWeight: 600,
-          },
+          return {
+            id: edge.id,
+            source: edge.source,
+            target: edge.target,
+            label: isEntity ? undefined : relation.label,
+            animated: false,
+            type: 'straight',
 
-          data: edge.data,
-        }))
+            style: isEntity
+              ? {
+                  strokeWidth: 1,
+                  strokeDasharray: '4 4',
+                  stroke: 'var(--muted-foreground)',
+                  opacity: 0.6,
+                }
+              : {
+                  strokeWidth: 1.5 + confidence * 3,
+                  stroke: relation.color,
+                },
+
+            labelStyle: {
+              fontSize: 11,
+              fontWeight: 600,
+              fill: 'var(--foreground)',
+            },
+
+            labelBgStyle: {
+              fill: 'var(--card)',
+              fillOpacity: 0.9,
+            },
+
+            data: {
+              ...edge.data,
+              relationType: edge.label || 'RELATED',
+            },
+          }
+        })
 
       setNodes(mappedNodes)
       setEdges(mappedEdges)
@@ -306,6 +477,37 @@ export default function KnowledgeGraphPage() {
   useEffect(() => {
     loadGraph()
   }, [loadGraph])
+
+  async function handleRebuild() {
+    const token = localStorage.getItem('token')
+
+    if (!token) return
+
+    try {
+      setRebuilding(true)
+      await rebuildMemoryGraph(token)
+      await loadGraph()
+    } catch (rebuildError) {
+      console.error(rebuildError)
+      setError('Failed to rebuild links.')
+    } finally {
+      setRebuilding(false)
+    }
+  }
+
+  const memoryCount = useMemo(
+    () =>
+      nodes.filter((node) => node.data.kind !== 'entity')
+        .length,
+    [nodes]
+  )
+
+  const relationCount = useMemo(
+    () =>
+      edges.filter((edge) => edge.data?.kind !== 'entity')
+        .length,
+    [edges]
+  )
 
   const visibleNodeIds = useMemo(() => {
     const query = search.trim().toLowerCase()
@@ -348,9 +550,11 @@ export default function KnowledgeGraphPage() {
     () =>
       nodes.map((node) => ({
         ...node,
-        hidden: !visibleNodeIds.has(node.id),
+        hidden:
+          !visibleNodeIds.has(node.id) ||
+          (!showEntities && node.data.kind === 'entity'),
       })),
-    [nodes, visibleNodeIds]
+    [nodes, visibleNodeIds, showEntities]
   )
 
   const filteredEdges = useMemo(
@@ -360,9 +564,10 @@ export default function KnowledgeGraphPage() {
 
         hidden:
           !visibleNodeIds.has(edge.source) ||
-          !visibleNodeIds.has(edge.target),
+          !visibleNodeIds.has(edge.target) ||
+          (!showEntities && edge.data?.kind === 'entity'),
       })),
-    [edges, visibleNodeIds]
+    [edges, visibleNodeIds, showEntities]
   )
 
   return (
@@ -439,6 +644,32 @@ export default function KnowledgeGraphPage() {
 
               Refresh
             </Button>
+
+            <Button
+              variant="outline"
+              className="h-11 rounded-xl"
+              onClick={() => setShowEntities((v) => !v)}
+            >
+              <Share2 className="mr-2 size-4" />
+
+              {showEntities ? 'Hide entities' : 'Show entities'}
+            </Button>
+
+            <Button
+              variant="outline"
+              className="h-11 rounded-xl"
+              onClick={handleRebuild}
+              disabled={loading || rebuilding}
+              title="Recompute all links, including similarity between memories"
+            >
+              <Brain
+                className={`mr-2 size-4 ${
+                  rebuilding ? 'animate-pulse' : ''
+                }`}
+              />
+
+              Rebuild links
+            </Button>
           </div>
         </section>
 
@@ -471,14 +702,14 @@ export default function KnowledgeGraphPage() {
                     variant="secondary"
                     className="rounded-full"
                   >
-                    {nodes.length} nodes
+                    {memoryCount} memories
                   </Badge>
 
                   <Badge
                     variant="outline"
                     className="rounded-full"
                   >
-                    {edges.length} relations
+                    {relationCount} links
                   </Badge>
                 </div>
               </div>
@@ -520,13 +751,43 @@ export default function KnowledgeGraphPage() {
                   onNodesChange={onNodesChange}
                   onEdgesChange={onEdgesChange}
                   onNodeClick={(_, node) => {
+                    const flowNode =
+                      node as Node<FlowNodeData>
+
+                    if (flowNode.data.kind === 'entity') {
+                      const titles = edges
+                        .filter(
+                          (edge) => edge.target === node.id
+                        )
+                        .map(
+                          (edge) =>
+                            nodes.find(
+                              (item) =>
+                                item.id === edge.source
+                            )?.data.originalLabel
+                        )
+                        .filter(Boolean) as string[]
+
+                      setEntityInfo({
+                        label: String(
+                          flowNode.data.originalLabel
+                        ),
+                        category: String(
+                          flowNode.data.category || ''
+                        ),
+                        memories: titles,
+                      })
+                      setSelectedNode(null)
+                      setEdgeInfo(null)
+                      return
+                    }
+
                     setSelectedNode(
-                      responseDataFromNode(
-                        node as Node<FlowNodeData>
-                      )
+                      responseDataFromNode(flowNode)
                     )
 
                     setEdgeInfo(null)
+                    setEntityInfo(null)
                   }}
                   onEdgeClick={(_, edge) => {
                     setEdgeInfo({
@@ -538,12 +799,17 @@ export default function KnowledgeGraphPage() {
                         edge.data?.shared_entities || ''
                       ),
 
-                      label: String(
-                        edge.label || 'RELATED'
-                      ),
+                      label:
+                        RELATION_STYLES[
+                          String(
+                            edge.data?.relationType ||
+                              'RELATED'
+                          )
+                        ]?.label || 'related',
                     })
 
                     setSelectedNode(null)
+                    setEntityInfo(null)
                   }}
                   fitView
                   fitViewOptions={{
@@ -564,6 +830,14 @@ export default function KnowledgeGraphPage() {
                     pannable
                     zoomable
                     nodeColor={(node) => {
+                      if (node.data?.kind === 'entity') {
+                        return (
+                          ENTITY_STYLES[
+                            String(node.data?.category)
+                          ]?.color || '#94a3b8'
+                        )
+                      }
+
                       const memoryType = String(
                         node.data?.memory_type || ''
                       ).toLowerCase()
@@ -611,7 +885,7 @@ export default function KnowledgeGraphPage() {
               </CardHeader>
 
               <CardContent>
-                {!selectedNode && !edgeInfo && (
+                {!selectedNode && !edgeInfo && !entityInfo && (
                   <div className="rounded-2xl border border-dashed border-border/60 bg-background/40 p-6 text-center">
                     <Network className="mx-auto size-7 text-primary" />
 
@@ -701,6 +975,31 @@ export default function KnowledgeGraphPage() {
                   </div>
                 )}
 
+                {entityInfo && (
+                  <div className="space-y-5">
+                    <div>
+                      <p className="text-xs font-semibold uppercase tracking-wide text-primary">
+                        {entityInfo.category}
+                      </p>
+
+                      <h2 className="mt-2 text-xl font-semibold">
+                        {entityInfo.label}
+                      </h2>
+
+                      <p className="mt-3 text-sm leading-6 text-muted-foreground">
+                        Mentioned in{' '}
+                        {entityInfo.memories.length}{' '}
+                        memories.
+                      </p>
+                    </div>
+
+                    <MetadataSection
+                      title="Memories"
+                      items={entityInfo.memories}
+                    />
+                  </div>
+                )}
+
                 {edgeInfo && (
                   <div className="space-y-5">
                     <div>
@@ -769,25 +1068,31 @@ export default function KnowledgeGraphPage() {
                 </p>
 
                 <div className="mt-4 space-y-3 text-sm">
-                  <LegendItem
-                    label="Receipt"
-                    className="bg-blue-500"
-                  />
+                  <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                    Memory type (left edge)
+                  </p>
 
-                  <LegendItem
-                    label="Warranty"
-                    className="bg-violet-500"
-                  />
+                  <LegendItem label="Receipt" className="bg-blue-500" />
+                  <LegendItem label="Warranty" className="bg-violet-500" />
+                  <LegendItem label="Lecture notes" className="bg-emerald-500" />
+                  <LegendItem label="Other memory" className="bg-slate-400" />
 
-                  <LegendItem
-                    label="Lecture notes"
-                    className="bg-emerald-500"
-                  />
+                  <p className="pt-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                    Link colours
+                  </p>
 
-                  <LegendItem
-                    label="Other memory"
-                    className="bg-slate-400"
-                  />
+                  <LegendItem label="Same person" className="bg-[#8b5cf6]" />
+                  <LegendItem label="Same organization" className="bg-[#0ea5e9]" />
+                  <LegendItem label="Same place" className="bg-[#10b981]" />
+                  <LegendItem label="Shared topic" className="bg-[#f59e0b]" />
+                  <LegendItem label="Similar content" className="bg-[#ec4899]" />
+
+                  <p className="pt-2 text-xs leading-5 text-muted-foreground">
+                    Rounded labels are people, organizations,
+                    places or products that appear in two or
+                    more memories. Thicker links mean a stronger
+                    match.
+                  </p>
                 </div>
               </CardContent>
             </Card>

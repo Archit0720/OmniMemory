@@ -104,6 +104,17 @@ export default function SettingsPage() {
     loadSettingsData()
   }, [])
 
+  // Theme applies immediately and is remembered; Save is not needed for it.
+  function chooseTheme(next: 'dark' | 'light') {
+    setTheme(next)
+
+    try {
+      localStorage.setItem('omni_theme', next)
+    } catch {}
+
+    document.documentElement.classList.toggle('dark', next === 'dark')
+  }
+
   async function handleSave() {
     try {
       setSaving(true)
@@ -335,7 +346,7 @@ export default function SettingsPage() {
                     <div className="mt-3 grid gap-3 sm:grid-cols-2">
                       <button
                         type="button"
-                        onClick={() => setTheme('dark')}
+                        onClick={() => chooseTheme('dark')}
                         className={`flex items-center gap-3 rounded-2xl border p-4 text-left transition ${
                           theme === 'dark'
                             ? 'border-primary/40 bg-primary/10'
@@ -359,7 +370,7 @@ export default function SettingsPage() {
 
                       <button
                         type="button"
-                        onClick={() => setTheme('light')}
+                        onClick={() => chooseTheme('light')}
                         className={`flex items-center gap-3 rounded-2xl border p-4 text-left transition ${
                           theme === 'light'
                             ? 'border-primary/40 bg-primary/10'

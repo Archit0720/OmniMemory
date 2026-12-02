@@ -287,3 +287,22 @@ export async function getMemoryGraph(token: string) {
 
   return response.json()
 }
+
+
+export async function rebuildMemoryGraph(token: string) {
+  const response = await fetch(
+    `${BASE_URL}/v1/memory/graph/rebuild`,
+    {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${token}`,
+      },
+    }
+  )
+
+  if (!response.ok) {
+    throw new Error('Failed to rebuild memory graph')
+  }
+
+  return response.json()
+}

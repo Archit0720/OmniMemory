@@ -1,6 +1,6 @@
 'use client'
 
-import { ArrowRight, Play, Sparkles } from 'lucide-react'
+import { ArrowDown, ArrowRight, Sparkles } from 'lucide-react'
 import { AiMemoryVisual } from '@/components/ai-memory-visual'
 import { Button } from '@/components/ui/button'
 
@@ -43,9 +43,14 @@ export function Hero({ onGetStarted }: { onGetStarted: () => void }) {
               size="lg"
               variant="outline"
               className="w-full sm:w-auto"
+              onClick={() =>
+                document
+                  .getElementById('how-it-works')
+                  ?.scrollIntoView({ behavior: 'smooth' })
+              }
             >
-              <Play data-icon="inline-start" />
-              Watch Demo
+              <ArrowDown data-icon="inline-start" />
+              See how it works
             </Button>
           </div>
 

@@ -211,3 +211,62 @@ def query_memories(
     )
 
     return results.points
+
+
+def similar_memories(memory_id, user_id, limit=20, min_score=0.6):
+    """Other memories of this user whose text is semantically close.
+
+    Returns {memory_id: best chunk similarity}. Compares the memory's first
+    chunk against every chunk of the user's other memories.
+    """
+    existing_collections = client.get_collections().collections
+
+    if not any(
+        collection.name == COLLECTION_NAME
+        for collection in existing_collections
+    ):
+        return {}
+
+    ensure_indexes()
+
+    seed = client.retrieve(
+        collection_name=COLLECTION_NAME,
+        ids=[int(f"{memory_id}0000")],
+        with_vectors=True,
+    )
+
+    if not seed:
+        return {}
+
+    results = client.query_points(
+        collection_name=COLLECTION_NAME,
+        query=seed[0].vector,
+        query_filter=Filter(
+            must=[
+                FieldCondition(
+                    key="user_id",
+                    match=MatchValue(value=str(user_id)),
+                )
+            ],
+            must_not=[
+                FieldCondition(
+                    key="memory_id",
+                    match=MatchValue(value=str(memory_id)),
+                )
+            ],
+        ),
+        limit=limit,
+        with_payload=True,
+    )
+
+    best = {}
+
+    for point in results.points:
+        other_id = int(point.payload["memory_id"])
+        best[other_id] = max(best.get(other_id, 0.0), point.score)
+
+    return {
+        other_id: score
+        for other_id, score in best.items()
+        if score >= min_score
+    }

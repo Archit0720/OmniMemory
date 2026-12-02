@@ -1,3 +1,4 @@
+from sqlalchemy import or_
 from sqlalchemy.orm import Session
 
 from app.models.memory_relation import MemoryRelation
@@ -24,8 +25,11 @@ class MemoryRelationRepository:
         db.query(
             MemoryRelation
         ).filter(
-            MemoryRelation.memory_id == memory_id
-        ).delete()
+            or_(
+                MemoryRelation.memory_id == memory_id,
+                MemoryRelation.related_memory_id == memory_id
+            )
+        ).delete(synchronize_session=False)
 
         db.commit()
 
@@ -38,7 +42,10 @@ class MemoryRelationRepository:
         return (
             db.query(MemoryRelation)
             .filter(
-                MemoryRelation.memory_id == memory_id
+                or_(
+                    MemoryRelation.memory_id == memory_id,
+                    MemoryRelation.related_memory_id == memory_id
+                )
             )
             .order_by(
                 MemoryRelation.confidence.desc()

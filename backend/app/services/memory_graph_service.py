@@ -4,6 +4,14 @@ from app.models.memory import Memory
 from app.models.memory_relation import MemoryRelation
 
 
+ENTITY_COLUMNS = [
+    ("people", "person"),
+    ("organizations", "organization"),
+    ("locations", "location"),
+    ("products", "product"),
+]
+
+
 class MemoryGraphService:
 
     @staticmethod
@@ -48,6 +56,7 @@ class MemoryGraphService:
                 },
 
                 "data": {
+                    "kind": "memory",
                     "label": memory.title,
                     "memory_id": memory.id,
                     "summary": memory.summary or "",
@@ -84,6 +93,59 @@ class MemoryGraphService:
                     "shared_entities": relation.shared_entities or ""
                 }
             })
+
+        # Entity hubs: a person, organization, place or product that shows
+        # up in two or more memories becomes a node of its own.
+        hubs = {}
+
+        for memory in memories:
+            for column, category in ENTITY_COLUMNS:
+                for item in getattr(memory, column) or []:
+                    text = str(item).strip()
+
+                    if not text:
+                        continue
+
+                    key = (category, " ".join(text.lower().split()))
+
+                    hub = hubs.setdefault(
+                        key,
+                        {"label": text, "memory_ids": set()}
+                    )
+
+                    hub["memory_ids"].add(memory.id)
+
+        for (category, key), hub in hubs.items():
+
+            if len(hub["memory_ids"]) < 2:
+                continue
+
+            entity_id = f"entity:{category}:{key}"
+
+            nodes.append({
+                "id": entity_id,
+                "position": {"x": 0, "y": 0},
+                "data": {
+                    "kind": "entity",
+                    "label": hub["label"],
+                    "category": category,
+                    "count": len(hub["memory_ids"])
+                }
+            })
+
+            for memory_id in sorted(hub["memory_ids"]):
+                edges.append({
+                    "id": f"{memory_id}-{entity_id}",
+                    "source": str(memory_id),
+                    "target": entity_id,
+                    "label": "mentions",
+                    "animated": False,
+                    "data": {
+                        "kind": "entity",
+                        "confidence": 1.0,
+                        "shared_entities": hub["label"]
+                    }
+                })
 
         return {
             "nodes": nodes,

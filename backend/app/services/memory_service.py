@@ -6,6 +6,9 @@ from app.schemas.memory import MemoryCreate
 from app.pipeline.memory_pipeline import MemoryPipeline
 from app.utils.pdf_reader import PDFReader
 from app.services.relation_service import RelationService
+from app.repositories.memory_relation_repository import (
+    MemoryRelationRepository,
+)
 
 
 class MemoryService:
@@ -172,6 +175,22 @@ class MemoryService:
 
         if not memory:
             raise Exception("Memory not found")
+
+        # Links and vectors point at this memory: remove them first
+        MemoryRelationRepository.delete_existing(
+            db,
+            memory.id
+        )
+
+        try:
+            from app.vectorstore.chroma_manager import (
+                delete_memory as delete_vectors,
+            )
+
+            delete_vectors(memory.id)
+
+        except Exception as error:
+            print(f"Vector delete skipped: {error}", flush=True)
 
         MemoryRepository.delete(
             db,
