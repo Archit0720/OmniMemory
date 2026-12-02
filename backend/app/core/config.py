@@ -32,7 +32,8 @@ class Settings(BaseSettings):
     GROQ_API_KEY: str = ""
     # Groq retires models from time to time; set these in .env/Render if one stops working.
     GROQ_MODEL: str = "openai/gpt-oss-120b"
-    GROQ_VISION_MODEL: str = "qwen/qwen3.6-27b"
+    # Empty = pick an image-capable model automatically from what Groq offers.
+    GROQ_VISION_MODEL: str = ""
 
     # Empty QDRANT_URL means an embedded, on-disk vector store (QDRANT_LOCAL_PATH).
     QDRANT_URL: str = ""

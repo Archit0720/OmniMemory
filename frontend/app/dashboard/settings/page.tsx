@@ -115,6 +115,17 @@ export default function SettingsPage() {
     document.documentElement.classList.toggle('dark', next === 'dark')
   }
 
+  // Compact mode applies immediately and is remembered.
+  function chooseCompact(next: boolean) {
+    setCompactMode(next)
+
+    try {
+      localStorage.setItem('omni_compact_mode', String(next))
+    } catch {}
+
+    document.documentElement.classList.toggle('compact', next)
+  }
+
   async function handleSave() {
     try {
       setSaving(true)
@@ -203,6 +214,7 @@ export default function SettingsPage() {
     setTheme('dark')
 
     document.documentElement.classList.add('dark')
+    document.documentElement.classList.remove('compact')
   }
 
   return (
@@ -398,7 +410,7 @@ export default function SettingsPage() {
                     title="Compact mode"
                     description="Reduce spacing in memory lists and cards."
                     checked={compactMode}
-                    onChange={setCompactMode}
+                    onChange={chooseCompact}
                   />
                 </CardContent>
               </Card>

@@ -219,3 +219,9 @@
 .omni-float-three {
   animation: omni-float-three 18s ease-in-out infinite;
 }
+
+/* Compact mode (Settings): tighter spacing everywhere. Unlayered, so it wins
+   over Tailwind's default --spacing. */
+html.compact {
+  --spacing: 0.21rem;
+}

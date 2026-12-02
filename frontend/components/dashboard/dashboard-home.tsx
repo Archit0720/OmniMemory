@@ -1,5 +1,6 @@
 'use client'
 
+import Link from 'next/link'
 import { useEffect, useState } from 'react'
 import {
   ArrowUpRight,
@@ -909,6 +910,10 @@ async function handleView(memoryId: number) {
   </Card>
 
   <div className="grid gap-4">
+    <Link
+      href="/dashboard/ask"
+      className="block rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+    >
     <Card className="group relative overflow-hidden border-border/60 bg-card/60 shadow-sm backdrop-blur transition hover:-translate-y-0.5 hover:border-primary/30 hover:shadow-lg">
       <div className="pointer-events-none absolute inset-0 bg-gradient-to-br from-blue-500/10 via-transparent to-cyan-500/5" />
 
@@ -932,6 +937,7 @@ async function handleView(memoryId: number) {
         </div>
       </CardContent>
     </Card>
+    </Link>
 
     <Card className="relative overflow-hidden border-border/60 bg-card/60 shadow-sm backdrop-blur">
       <div className="pointer-events-none absolute inset-0 bg-gradient-to-br from-emerald-500/10 via-transparent to-transparent" />

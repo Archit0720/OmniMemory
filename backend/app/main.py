@@ -6,6 +6,7 @@ print("STEP 1: Starting imports", flush=True)
 
 from app.core.config import settings
 from app.ai.groq_client import MissingGroqKeyError
+from app.services.vision_service import VisionModelError
 print("STEP 2: Settings imported", flush=True)
 
 from app.database.database import Base, engine
@@ -31,6 +32,11 @@ app = FastAPI(
     title=settings.APP_NAME,
     version="1.0.0",
 )
+
+@app.exception_handler(VisionModelError)
+def no_vision_model(request: Request, exc: VisionModelError):
+    return JSONResponse(status_code=503, content={"detail": str(exc)})
+
 
 @app.exception_handler(MissingGroqKeyError)
 def missing_groq_key(request: Request, exc: MissingGroqKeyError):

@@ -41,7 +41,7 @@ export default function RootLayout({
         <script
           dangerouslySetInnerHTML={{
             __html:
-              "try{document.documentElement.classList.toggle('dark',localStorage.getItem('omni_theme')!=='light')}catch(e){}",
+              "try{var d=document.documentElement;d.classList.toggle('dark',localStorage.getItem('omni_theme')!=='light');d.classList.toggle('compact',localStorage.getItem('omni_compact_mode')==='true')}catch(e){}",
           }}
         />
       </head>
